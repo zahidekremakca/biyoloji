@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>İnsan Sindirim Sistemi — İnteraktif Biyoloji Laboratuvarı &amp; Sunumu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Lazer İşaretçi (Sunum Modu için) -->
+  <div id="laser-dot" class="laser-dot" hidden aria-hidden="true"></div>
+  <!-- Konfeti Tuvali -->
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+  <!-- Yüzen Organ İpucu (Tooltip) -->
+  <div id="svg-tooltip" class="svg-tooltip" hidden></div>
+
+  <!-- Üst Navigasyon -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">🧬</span>
+        <div>
+          <span class="brand-title">Sindirim Sistemi Lab</span>
+          <span class="brand-subtitle">İnteraktif Biyoloji Sunumu</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Sayfa bölümleri">
+        <button class="nav-tab active" role="tab" aria-selected="true" data-tab="explorer">
+          <span>🔍</span> Organ &amp; Lokma
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="lab">
+          <span>🧪</span> Deney Tüpü Lab
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="absorption">
+          <span>🧩</span> Emilim Oyunu
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="simulator">
+          <span>⚗️</span> Besin Parçalayıcı
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="slides">
+          <span>📊</span> Sunum Modu
+        </button>
+        <button class="nav-tab" role="tab" aria-selected="false" data-tab="quiz">
+          <span>🎯</span> Quiz
+        </button>
+      </nav>
+
+      <div class="header-tools">
+        <button id="btn-laser" class="tool-chip" title="Sunum için lazer işaretçi aç/kapat (L tuşu)">
+          🔴 Lazer
+        </button>
+        <button id="btn-fullscreen" class="tool-chip" title="Tam ekran modu aç/kapat">
+          ⛶ Tam Ekran
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- Hero Özet Şeridi -->
+    <section class="hero-strip">
+      <div class="hero-text">
+        <span class="eyebrow">9–11. Sınıf Biyoloji • İnteraktif Simülasyon</span>
+        <h1>Bir lokmanın hücrelere uzanan yolculuğu</h1>
+        <p>
+          Lokmayı sindirim kanalı boyunca kaydır, sanal deney tüpünde sıcaklık ve pH değiştirerek
+          enzimleri test et, monomerleri kan ve lenf yollarına ayır!
+        </p>
+      </div>
+      <div class="hero-stats" aria-label="Temel sindirim verileri">
+        <div class="stat-card">
+          <strong>~9 m</strong>
+          <span>Kanal uzunluğu</span>
+        </div>
+        <div class="stat-card">
+          <strong>36.5°C</strong>
+          <span>Optimum enzim ısısı</span>
+        </div>
+        <div class="stat-card">
+          <strong>~250 m²</strong>
+          <span>Villus emilim yüzeyi</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         1. SEKME: ORGAN HARİTASI & CANLI LOKMA TAKİBİ
+         ========================================== -->
+    <section id="tab-explorer" class="tab-panel active" role="tabpanel">
+      <div class="explorer-grid">
+        <!-- Sol: İnteraktif SVG Diyagram & Lokma Kaydırıcı -->
+        <div class="card diagram-card">
+          <div class="card-header-row">
+            <div>
+              <h2>Canlı Sindirim Kanalı</h2>
+              <p class="muted">Organlara tıkla veya alttaki çubukla lokmayı ilerlet</p>
+            </div>
+            <div class="btn-group">
+              <button id="btn-villus-modal" class="btn btn-secondary btn-sm">
+                🔬 Villus Mikroskobu
+              </button>
+              <button id="btn-journey" class="btn btn-primary btn-sm">
+                ▶ Otomatik Yolculuk
+              </button>
+            </div>
+          </div>
+
+          <div class="svg-stage">
+            <svg
+              id="digestive-svg"
+              viewBox="0 0 420 560"
+              role="img"
+              aria-label="İnteraktif insan sindirim sistemi diyagramı"
+            >
+              <defs>
+                <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="4.5" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+                <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#f8fafc" />
+                  <stop offset="100%" stop-color="#e2e8f0" />
+                </linearGradient>
+              </defs>
+
+              <!-- Gövde silüeti -->
+              <path
+                d="M170,22 C170,8 250,8 250,22 C264,34 268,62 254,84 C248,94 244,104 248,118
+                   C292,130 336,162 340,220 L346,435 C346,465 325,495 292,505 L286,542
+                   L134,542 L128,505 C95,495 74,465 74,435 L80,220 C84,162 128,130 172,118
+                   C176,104 172,94 166,84 C152,62 156,34 170,22 Z"
+                fill="url(#bodyGrad)"
+                stroke="#cbd5e1"
+                stroke-width="2"
+              />
+
+              <!-- Ağız ve Yutak -->
+              <g class="organ-node" data-organ="mouth" tabindex="0" role="button" aria-label="Ağız ve Yutak">
+                <path
+                  d="M188,68 C198,62 222,62 232,68 C236,78 228,88 210,88 C192,88 184,78 188,68 Z"
+                  class="organ-shape"
+                  fill="#fb7185"
+                />
+                <circle cx="210" cy="75" r="3" fill="#ffe4e6" />
+              </g>
+
+              <!-- Yemek Borusu -->
+              <g class="organ-node" data-organ="esophagus" tabindex="0" role="button" aria-label="Yemek Borusu">
+                <rect x="203" y="86" width="14" height="122" rx="6" class="organ-shape" fill="#f59e0b" />
+                <line x1="210" y1="96" x2="210" y2="198" stroke="#fef3c7" stroke-width="2" stroke-dasharray="4 6" />
+              </g>
+
+              <!-- Karaciğer ve Safra Kesesi -->
+              <g class="organ-node" data-organ="liver" tabindex="0" role="button" aria-label="Karaciğer ve Safra Kesesi">
+                <path
+                  d="M128,215 C132,192 178,186 226,204 C218,224 188,242 146,246 C128,246 124,232 128,215 Z"
+                  class="organ-shape"
+                  fill="#b45309"
+                />
+                <ellipse cx="168" cy="249" rx="11" ry="7" class="organ-shape" fill="#16a34a" />
+              </g>
+
+              <!-- Mide -->
+              <g class="organ-node" data-organ="stomach" tabindex="0" role="button" aria-label="Mide">
+                <path
+                  d="M206,206 C222,198 258,200 278,224 C296,248 292,286 266,304
+                     C240,322 198,318 186,298 C178,284 186,266 202,260
+                     C222,252 226,230 206,206 Z"
+                  class="organ-shape"
+                  fill="#e11d48"
+                />
+              </g>
+
+              <!-- Pankreas -->
+              <g class="organ-node" data-organ="pancreas" tabindex="0" role="button" aria-label="Pankreas">
+                <path
+                  d="M180,296 C204,288 242,292 268,302 C276,306 274,320 262,322
+                     C236,326 196,324 176,314 C168,310 170,300 180,296 Z"
+                  class="organ-shape"
+                  fill="#eab308"
+                />
+              </g>
+
+              <!-- Kalın Bağırsak -->
+              <g class="organ-node" data-organ="largeIntestine" tabindex="0" role="button" aria-label="Kalın Bağırsak">
+                <path
+                  d="M138,448 L138,342 C138,322 152,312 170,312 L252,312
+                     C272,312 286,324 286,342 L286,434 C286,450 272,462 254,462
+                     L226,462 L226,506 C226,514 198,514 198,506 L198,462
+                     L164,462 C148,462 138,456 138,448 Z"
+                  fill="none"
+                  stroke="#0d9488"
+                  stroke-width="24"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="organ-stroke"
+                />
+                <path
+                  d="M138,448 L138,342 C138,322 152,312 170,312 L252,312
+                     C272,312 286,324 286,342 L286,434 C286,450 272,462 254,462
+                     L226,462 L226,506 C226,514 198,514 198,506 L198,462
+                     L164,462 C148,462 138,456 138,448 Z"
+                  fill="none"
+                  stroke="#14b8a6"
+                  stroke-width="16"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="organ-inner-stroke"
+                />
+              </g>
+
+              <!-- İnce Bağırsak -->
+              <g class="organ-node" data-organ="smallIntestine" tabindex="0" role="button" aria-label="İnce Bağırsak">
+                <path
+                  d="M174,344 C194,332 230,332 248,344 C262,354 246,368 212,366
+                     C178,364 162,378 178,390 C198,402 242,386 254,400
+                     C264,412 236,426 208,422 C180,418 164,432 184,440
+                     C206,448 238,440 250,434"
+                  fill="none"
+                  stroke="#f472b6"
+                  stroke-width="18"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="organ-stroke"
+                />
+                <path
+                  d="M174,344 C194,332 230,332 248,344 C262,354 246,368 212,366
+                     C178,364 162,378 178,390 C198,402 242,386 254,400
+                     C264,412 236,426 208,422 C180,418 164,432 184,440
+                     C206,448 238,440 250,434"
+                  fill="none"
+                  stroke="#fbcfe8"
+                  stroke-width="8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="organ-inner-stroke"
+                />
+              </g>
+
+              <!-- Etiketler -->
+              <g class="svg-labels" pointer-events="none">
+                <text x="275" y="79">Ağız</text>
+                <text x="242" y="152">Yemek borusu</text>
+                <text x="46" y="222">Karaciğer</text>
+                <text x="46" y="238">&amp; Safra</text>
+                <text x="308" y="262">Mide</text>
+                <text x="302" y="316">Pankreas</text>
+                <text x="28" y="388">Kalın</text>
+                <text x="28" y="403">bağırsak</text>
+                <text x="304" y="404">İnce</text>
+                <text x="304" y="419">bağırsak</text>
+              </g>
+
+              <!-- Animasyonlu Lokma (Bolus) -->
+              <g id="bolus-group">
+                <circle
+                  id="bolus-halo"
+                  cx="210"
+                  cy="75"
+                  r="14"
+                  fill="#f59e0b"
+                  opacity="0.28"
+                />
+                <circle
+                  id="bolus-dot"
+                  cx="210"
+                  cy="75"
+                  r="8"
+                  fill="#d97706"
+                  stroke="#ffffff"
+                  stroke-width="2.5"
+                  filter="url(#glow)"
+                />
+              </g>
+            </svg>
+          </div>
+
+          <!-- İnteraktif Lokma Kaydırıcısı (Scrubber) -->
+          <div class="bolus-scrubber-box">
+            <div class="scrubber-top">
+              <span class="scrubber-title">🍔 Lokma Konumu &amp; Fiziksel Durumu:</span>
+              <span id="bolus-state-badge" class="bolus-state-badge">Katı Besin → Bolus (Lokma)</span>
+            </div>
+            <input
+              type="range"
+              id="bolus-slider"
+              class="styled-slider"
+              min="0"
+              max="100"
+              value="0"
+              aria-label="Sindirim kanalı boyunca lokma ilerlemesi"
+            />
+            <div class="scrubber-stops">
+              <span>Ağız</span>
+              <span>Y. Borusu</span>
+              <span>Mide</span>
+              <span>Onikiparmak</span>
+              <span>İnce B.</span>
+              <span>Kalın B.</span>
+            </div>
+
+            <!-- Canlı Kalan Polimer Barları -->
+            <div class="nutrient-bars" aria-label="Sindirilmeden kalan polimer oranları">
+              <div class="n-bar-item">
+                <div class="n-bar-label">
+                  <span>🍞 Nişasta (Polimer)</span>
+                  <strong id="pct-carb">%85</strong>
+                </div>
+                <div class="n-bar-track"><div id="bar-carb" class="n-bar-fill carb" style="width: 85%"></div></div>
+              </div>
+              <div class="n-bar-item">
+                <div class="n-bar-label">
+                  <span>🥩 Protein (Polimer)</span>
+                  <strong id="pct-prot">%100</strong>
+                </div>
+                <div class="n-bar-track"><div id="bar-prot" class="n-bar-fill prot" style="width: 100%"></div></div>
+              </div>
+              <div class="n-bar-item">
+                <div class="n-bar-label">
+                  <span>🥑 Yağ (Trigliserit)</span>
+                  <strong id="pct-fat">%100</strong>
+                </div>
+                <div class="n-bar-track"><div id="bar-fat" class="n-bar-fill fat" style="width: 100%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="organ-pills" id="organ-pills" aria-label="Hızlı organ seçimi"></div>
+        </div>
+
+        <!-- Sağ: Organ Bilgi Paneli -->
+        <aside class="card detail-card" id="organ-detail" aria-live="polite">
+          <!-- JS tarafından doldurulur -->
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         2. SEKME: DENEY TÜPÜ LABORATUVARI (YENİ!)
+         ========================================== -->
+    <section id="tab-lab" class="tab-panel" role="tabpanel" hidden>
+      <div class="lab-grid">
+        <!-- Sol: Deney Kontrolleri -->
+        <div class="card lab-controls-card">
+          <div class="section-head">
+            <span class="eyebrow">Sanal Biyoloji Laboratuvarı</span>
+            <h2>Deney Tüpünü Kendin Kur</h2>
+            <p class="muted">
+              Besin, yüzey alanı, enzim, sıcaklık ve pH değerlerini seçerek tüpte kimyasal sindirim
+              gerçekleşip gerçekleşmeyeceğini test et!
+            </p>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label">1. Tüpe Konulacak Besin (Substrat)</label>
+            <div class="choice-pills" id="lab-substrate-group">
+              <button class="choice-pill active" data-val="starch">🍞 Nişasta</button>
+              <button class="choice-pill" data-val="protein">🥩 Pişmiş Et (Protein)</button>
+              <button class="choice-pill" data-val="lipid">🥑 Zeytinyağı (Trigliserit)</button>
+              <button class="choice-pill" data-val="maltose">🍯 Maltoz (Disakkarit)</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label">2. Fiziksel Durum (Substrat Yüzey Alanı)</label>
+            <div class="choice-pills" id="lab-surface-group">
+              <button class="choice-pill" data-val="whole">🧱 Tek Bütün Parça</button>
+              <button class="choice-pill active" data-val="chopped">🔪 Doğranmış</button>
+              <button class="choice-pill" data-val="minced">⚡ Ezilmiş / Kıyılmış</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label">3. Eklenen Salgı / Enzim</label>
+            <div class="choice-pills" id="lab-enzyme-group">
+              <button class="choice-pill active" data-val="amylase">Amilaz</button>
+              <button class="choice-pill" data-val="pepsin">Pepsin</button>
+              <button class="choice-pill" data-val="lipase">Lipaz</button>
+              <button class="choice-pill" data-val="bile_lipase">Safra + Lipaz</button>
+              <button class="choice-pill" data-val="bile_only">Sadece Safra</button>
+              <button class="choice-pill" data-val="maltase">Maltaz</button>
+            </div>
+          </div>
+
+          <div class="sliders-two-col">
+            <div class="control-group">
+              <div class="slider-header">
+                <label for="lab-temp" class="control-label">4. Sıcaklık</label>
+                <strong id="lab-temp-val" class="slider-readout">37 °C</strong>
+              </div>
+              <input type="range" id="lab-temp" class="styled-slider" min="0" max="65" value="37" />
+              <div class="slider-marks">
+                <span>0°C (Donma)</span>
+                <span>37°C (Optimum)</span>
+                <span>65°C (Božulma)</span>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="slider-header">
+                <label for="lab-ph" class="control-label">5. Ortam pH Değeri</label>
+                <strong id="lab-ph-val" class="slider-readout">pH 7.0 (Nötr)</strong>
+              </div>
+              <input type="range" id="lab-ph" class="styled-slider" min="1" max="12" step="0.5" value="7" />
+              <div class="slider-marks">
+                <span>pH 2 (Asit)</span>
+                <span>pH 7 (Nötr)</span>
+                <span>pH 8.5 (Baz)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="lab-presets">
+            <span class="muted">Hazır Sınav Sorusu Senaryoları:</span>
+            <button class="preset-chip" data-preset="stomach">🔥 Mide Tüpü (Et + Pepsin + pH 2)</button>
+            <button class="preset-chip" data-preset="boiled">🌡️ Kaynamış Enzim (60°C Tuzağı)</button>
+            <button class="preset-chip" data-preset="bile_trap">🧪 Safra Tuzağı (Yağ + Sadece Safra)</button>
+          </div>
+        </div>
+
+        <!-- Sağ: Canlı Deney Tüpü Görseli ve Sonuç Analizi -->
+        <div class="card lab-stage-card">
+          <div class="tube-stage">
+            <div class="thermometer-badge" id="tube-thermo-badge">🌡️ 37°C</div>
+            <div class="ph-indicator-badge" id="tube-ph-badge">pH 7.0</div>
+
+            <!-- CSS/HTML Sanal Deney Tüpü -->
+            <div class="test-tube-wrap">
+              <div class="test-tube-rim"></div>
+              <div class="test-tube-glass">
+                <div id="tube-liquid" class="tube-liquid">
+                  <div id="tube-bubbles" class="tube-bubbles"></div>
+                  <div id="tube-particles" class="tube-particles"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="reaction-meter-box">
+              <div class="meter-top">
+                <span>Kimyasal Sindirim Hızı</span>
+                <strong id="lab-speed-text">Yüksek (%85)</strong>
+              </div>
+              <div class="meter-track">
+                <div id="lab-speed-bar" class="meter-fill" style="width: 85%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="lab-analysis" class="lab-analysis-box" aria-live="polite">
+            <!-- JS ile canlı analiz -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         3. SEKME: EMİLİM YOLU OYUNU (KAN vs LENF)
+         ========================================== -->
+    <section id="tab-absorption" class="tab-panel" role="tabpanel" hidden>
+      <div class="card absorption-card">
+        <div class="absorption-header">
+          <div>
+            <span class="eyebrow">İnteraktif Eşleştirme &amp; Sürükle-Bırak</span>
+            <h2>Villus Emilim Yolu Ayırıcı</h2>
+            <p class="muted">
+              İnce bağırsaktan emilen moleküllerin üzerine tıkla (veya sürükle) ve doğru damar yoluna
+              gönder! Bakalım sınavların en çok karıştırılan konusunu hatasız tamamlayabilecek misin?
+            </p>
+          </div>
+          <div class="game-stats">
+            <span class="score-pill">Doğru: <strong id="abs-correct">0</strong></span>
+            <span class="score-pill streak">Seri: <strong id="abs-streak">0</strong> 🔥</span>
+            <button id="btn-reset-abs" class="btn btn-secondary btn-sm">↺ Sıfırla</button>
+          </div>
+        </div>
+
+        <!-- Bekleyen Molekül Havuzu -->
+        <div class="molecule-pool-wrap">
+          <p class="pool-hint" id="abs-pool-hint">
+            👇 Bir molekül seç (veya kutulara sürükle):
+          </p>
+          <div id="molecule-pool" class="molecule-pool">
+            <!-- JS ile oluşturulur -->
+          </div>
+        </div>
+
+        <!-- İki Hedef Damar Kutusu -->
+        <div class="pathway-dropzones">
+          <div
+            id="drop-blood"
+            class="dropzone blood-zone"
+            data-target="blood"
+            tabindex="0"
+            role="button"
+            aria-label="Kan Kılcalları hedef alanı"
+          >
+            <div class="zone-header">
+              <span class="zone-icon">🩸</span>
+              <div>
+                <h3>Kan Kılcalları</h3>
+                <p>Villus Kılcalı → <strong>Kapı Toplardamarı</strong> → Karaciğer → Alt Ana Toplardamar → Kalp (Sağ Kulakçık)</p>
+              </div>
+            </div>
+            <div class="zone-action-hint">Seçili molekülü buraya göndermek için tıkla veya bırak</div>
+            <div id="placed-blood" class="placed-items"></div>
+          </div>
+
+          <div
+            id="drop-lymph"
+            class="dropzone lymph-zone"
+            data-target="lymph"
+            tabindex="0"
+            role="button"
+            aria-label="Lenf Kılcalları hedef alanı"
+          >
+            <div class="zone-header">
+              <span class="zone-icon">💛</span>
+              <div>
+                <h3>Lenf Kılcalları (Kilüs Borusu)</h3>
+                <p>Lenf Kılcalı → <strong>Peke Sarnıcı</strong> → Göğüs Lenf Kanalı → Sol Köprücük Altı Toplardamarı → Kalp</p>
+              </div>
+            </div>
+            <div class="zone-action-hint">Seçili molekülü buraya göndermek için tıkla veya bırak</div>
+            <div id="placed-lymph" class="placed-items"></div>
+          </div>
+        </div>
+
+        <div id="abs-feedback" class="abs-feedback" hidden aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         4. SEKME: BESİN PARÇALAYICI SİMÜLATÖR
+         ========================================== -->
+    <section id="tab-simulator" class="tab-panel" role="tabpanel" hidden>
+      <div class="card simulator-card">
+        <div class="simulator-header">
+          <div>
+            <span class="eyebrow">Adım Adım Hidroliz</span>
+            <h2>Besin &amp; Enzim Parçalayıcı</h2>
+            <p class="muted">
+              Bir besin grubu seç ve "Sonraki Sindirim Adımı" butonuyla molekül zincirlerinin nasıl
+              koptuğunu canlı izle.
+            </p>
+          </div>
+          <div class="food-selector" id="food-selector" role="group" aria-label="Besin seçimi">
+            <button class="food-btn active" data-food="carb">🍞 Karbonhidrat</button>
+            <button class="food-btn" data-food="protein">🥩 Protein</button>
+            <button class="food-btn" data-food="lipid">🥑 Yağ (Lipit)</button>
+          </div>
+        </div>
+
+        <div id="simulator-content" class="simulator-content">
+          <!-- JS tarafından doldurulur -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         5. SEKME: SUNUM SLAYTLARI
+         ========================================== -->
+    <section id="tab-slides" class="tab-panel" role="tabpanel" hidden>
+      <div class="card slide-deck-card">
+        <div class="slide-topbar">
+          <span class="slide-counter" id="slide-counter">Slayt 1 / 7</span>
+          <div class="slide-progress-track">
+            <div class="slide-progress-fill" id="slide-progress-fill"></div>
+          </div>
+          <span class="slide-hint">Klavye: ← / → • L: Lazer</span>
+        </div>
+
+        <article class="slide-viewport" id="slide-viewport" aria-live="polite">
+          <!-- JS tarafından doldurulur -->
+        </article>
+
+        <div class="slide-controls">
+          <button id="btn-prev-slide" class="btn btn-secondary">← Önceki</button>
+          <div class="slide-dots" id="slide-dots" aria-label="Slayt göstergeleri"></div>
+          <button id="btn-next-slide" class="btn btn-primary">Sonraki →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         6. SEKME: BİLGİ YARIŞMASI (QUIZ)
+         ========================================== -->
+    <section id="tab-quiz" class="tab-panel" role="tabpanel" hidden>
+      <div class="card quiz-card">
+        <div class="quiz-header">
+          <div>
+            <span class="eyebrow">Kendini Sına</span>
+            <h2>Sindirim Sistemi Bilgi Yarışması</h2>
+            <p class="muted">10 soruluk sınav provası — seri yakala, konfetileri patlat!</p>
+          </div>
+          <div class="quiz-badges">
+            <span class="quiz-streak-badge" id="quiz-streak-badge">🔥 Seri: 0</span>
+            <div class="quiz-score-badge">
+              Skor: <strong id="quiz-score">0</strong> / <span id="quiz-total">10</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="quiz-progress-bar">
+          <div id="quiz-progress-fill" class="quiz-progress-fill" style="width: 10%"></div>
+        </div>
+
+        <div id="quiz-body">
+          <!-- JS tarafından doldurulur -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- VİLLUS MİKROSKOP MODALI -->
+  <div id="villus-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="villus-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">Mikroskobik Yakınlaştırma (400x)</span>
+          <h2 id="villus-modal-title">İnce Bağırsak Villus Kesiti</h2>
+        </div>
+        <button id="btn-close-villus" class="btn btn-secondary btn-sm">✕ Kapat</button>
+      </div>
+
+      <div class="villus-modal-grid">
+        <div class="villus-svg-box">
+          <svg viewBox="0 0 300 320" role="img" aria-label="Villus anatomisi: Epitel hücreleri, kan kılcalları ve lenf kılcalı">
+            <!-- Dış Villus Kıvrımı (Epitel) -->
+            <path
+              d="M50,300 L50,130 C50,40 250,40 250,130 L250,300"
+              fill="#fce7f3"
+              stroke="#db2777"
+              stroke-width="14"
+              stroke-linecap="round"
+            />
+            <path
+              d="M50,300 L50,130 C50,40 250,40 250,130 L250,300"
+              fill="#fff1f2"
+              stroke="#fbcfe8"
+              stroke-width="6"
+            />
+            <!-- Kan Kılcal Ağı -->
+            <path
+              d="M105,295 L105,135 C105,88 195,88 195,135 L195,295"
+              fill="none"
+              stroke="#ef4444"
+              stroke-width="8"
+              stroke-linecap="round"
+            />
+            <line x1="105" y1="155" x2="195" y2="155" stroke="#dc2626" stroke-width="5" />
+            <line x1="105" y1="200" x2="195" y2="200" stroke="#2563eb" stroke-width="5" />
+            <!-- Ortadaki Lenf Kılcalı (Kilüs Borusu) -->
+            <line
+              x1="150"
+              y1="298"
+              x2="150"
+              y2="112"
+              stroke="#eab308"
+              stroke-width="14"
+              stroke-linecap="round"
+            />
+            <text x="150" y="32" text-anchor="middle" font-size="12" font-weight="700" fill="#9d174d">Mikrovilluslu Epitel</text>
+            <text x="150" y="102" text-anchor="middle" font-size="11" font-weight="700" fill="#854d0e">Lenf (Kilüs)</text>
+            <text x="86" y="255" text-anchor="end" font-size="11" font-weight="700" fill="#b91c1c">Atardamar</text>
+            <text x="214" y="255" text-anchor="start" font-size="11" font-weight="700" fill="#1d4ed8">Toplardamar</text>
+          </svg>
+        </div>
+        <div class="villus-info">
+          <p>
+            İnce bağırsağın iç yüzeyindeki parmak şeklindeki çıkıntılara <strong>villus</strong>,
+            epitel hücrelerinin sitoplazmik uzantılarına ise <strong>mikrovillus</strong> denir.
+          </p>
+          <ul class="detail-list">
+            <li><strong>🩸 Kan Kılcalları:</strong> Glikoz, fruktoz, galaktoz, amino asitler, su, mineraller ve B-C vitaminlerini emer.</li>
+            <li><strong>💛 Lenf Kılcalı (Kilüs Borusu):</strong> Şilomikron (yağ asidi + gliserol) ile yağda çözünen A, D, E, K vitaminlerini emer.</li>
+            <li><strong>⚡ Taşıma Şekli:</strong> Emilim hem pasif taşıma (difüzyon/osmoz) hem de ATP harcanarak <strong>aktif taşıma</strong> ile gerçekleşir.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <p>
+      İnsan Sindirim Sistemi İnteraktif Biyoloji Laboratuvarı • %100 Saf Vanilla HTML/CSS/JS —
+      GitHub Pages ile sorunsuz çalışır.
+    </p>
+  </footer>
+
+  <script src="./script.js" defer></script>
+</body>
+</html>
